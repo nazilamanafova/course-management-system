@@ -55,9 +55,7 @@ public class StudentEnrollmentServiceImpl implements StudentEnrollmentService {
             throw new BusinessException("Group is full");
         }
 
-        EnrollmentEntity enrollment = new EnrollmentEntity();
-        enrollment.setStudent(student);
-        enrollment.setGroup(group);
+        EnrollmentEntity enrollment = studentEnrollmentMapper.toEntity(student, group);
         EnrollmentEntity saved = enrollmentRepository.save(enrollment);
 
         group.setEnrolledCount(group.getEnrolledCount() + 1);
@@ -75,8 +73,9 @@ public class StudentEnrollmentServiceImpl implements StudentEnrollmentService {
     public List<EnrollmentResponse> getMyEnrollments(String studentEmail) {
         UserEntity student = userRepository.findByEmail(studentEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
-        return enrollmentRepository.findByStudentId(student.getId()).stream()
-                .map(studentEnrollmentMapper::toResponse)
-                .toList();
+
+        return studentEnrollmentMapper.toResponseList(
+                enrollmentRepository.findByStudentId(student.getId())
+        );
     }
 }

@@ -32,21 +32,15 @@ public class GroupServiceImpl implements GroupService {
 
     @Override
     @Transactional
-    public GroupResponse create(GroupCreateRequest request){
+    public GroupResponse create(GroupCreateRequest request) {
         CourseEntity course = courseRepository.findById(request.getCourseId())
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
 
-        if (!request.getStartDate().isBefore(request.getEndDate())){
+        if (!request.getStartDate().isBefore(request.getEndDate())) {
             throw new BusinessException("Start date must be before end date");
         }
 
-        CourseGroupEntity group = new CourseGroupEntity();
-        group.setName(request.getName());
-        group.setCourse(course);
-        group.setCapacity(request.getCapacity());
-        group.setTotalSessions(request.getTotalSessions());
-        group.setStartDate(request.getStartDate());
-        group.setEndDate(request.getEndDate());
+        CourseGroupEntity group = groupMapper.toEntity(request, course);
 
         CourseGroupEntity saved = courseGroupRepository.save(group);
         log.info("Group {} created for course {}", saved.getId(), course.getId());
@@ -60,7 +54,6 @@ public class GroupServiceImpl implements GroupService {
         return courseGroupRepository.findAll(spec, pageable)
                 .map(groupMapper::toResponse);
     }
-
     @Override
     @Transactional(readOnly = true)
     public GroupResponse getById(Long id) {

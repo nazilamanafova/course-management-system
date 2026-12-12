@@ -2,6 +2,7 @@ package com.example.coursemanagementsystem.service.impl
 
 import com.example.coursemanagementsystem.dto.requestDto.AbsenceRequest
 import com.example.coursemanagementsystem.dto.responseDto.AbsenceResponse
+import com.example.coursemanagementsystem.dto.responseDto.AttendanceSummaryResponse
 import com.example.coursemanagementsystem.entity.AttendanceRecordEntity
 import com.example.coursemanagementsystem.entity.CourseGroupEntity
 import com.example.coursemanagementsystem.entity.EnrollmentEntity
@@ -22,7 +23,7 @@ import spock.lang.Subject
 import java.time.DayOfWeek
 import java.time.LocalDate
 
-class AttendanceServiceImplSpec extends Specification{
+class AttendanceServiceImplSpec extends Specification {
     AttendanceRecordRepository attendanceRecordRepository = Mock()
     EnrollmentRepository enrollmentRepository = Mock()
     CourseGroupRepository courseGroupRepository = Mock()
@@ -44,26 +45,28 @@ class AttendanceServiceImplSpec extends Specification{
         given:
         def teacher = new UserEntity(email: "teacher@test.com")
         def monday = LocalDate.of(2027, 1, 11)
-        def group = new CourseGroupEntity(id: 1L, teacher: teacher, startDate: LocalDate.of(2027, 1,
-                1), endDate: LocalDate.of(2027, 6, 1))
+        def group = new CourseGroupEntity(id: 1L, teacher: teacher, startDate: LocalDate.of(2027, 1, 1), endDate: LocalDate.of(2027, 6, 1))
         def enrollment = new EnrollmentEntity(id: 4L, group: group, status: EnrollmentStatus.ACTIVE)
         def slot = new LessonSlotEntity(dayOfWeek: DayOfWeek.MONDAY)
         def request = new AbsenceRequest(enrollmentId: 4L, absenceDate: monday, reason: "Sick")
+        def recordEntity = new AttendanceRecordEntity(enrollment: enrollment, absenceDate: monday, reason: "Sick")
         def savedRecord = new AttendanceRecordEntity(id: 1L)
         def expectedResponse = new AbsenceResponse(id: 1L)
 
         enrollmentRepository.findById(4L) >> Optional.of(enrollment)
         lessonSlotRepository.findByGroupId(1L) >> [slot]
         attendanceRecordRepository.existsByEnrollmentIdAndAbsenceDate(4L, monday) >> false
+        attendanceMapper.toEntity(request, enrollment) >> recordEntity
         attendanceMapper.toResponse(savedRecord) >> expectedResponse
 
         when:
         def result = attendanceService.markAbsence("teacher@test.com", request)
 
         then:
-        1 * attendanceRecordRepository.save(_ as AttendanceRecordEntity) >> savedRecord
+        1 * attendanceRecordRepository.save(recordEntity) >> savedRecord
         result == expectedResponse
     }
+
     def "should throw AccessDeniedException when teacher does not own the group"() {
         given:
         def otherTeacher = new UserEntity(email: "other@test.com")
@@ -123,10 +126,15 @@ class AttendanceServiceImplSpec extends Specification{
         def student = new UserEntity(id: 6L, email: "ali@test.com")
         def group = new CourseGroupEntity(id: 1L, name: "Java-2027", totalSessions: 20)
         def enrollment = new EnrollmentEntity(id: 4L, group: group)
+        def expectedSummary = new AttendanceSummaryResponse(
+                enrollmentId: 4L, groupId: 1L, groupName: "Java-2027",
+                totalSessions: 20, absences: 6L, attendancePercent: 70.0d, belowThreshold: true
+        )
 
         userRepository.findByEmail("ali@test.com") >> Optional.of(student)
         enrollmentRepository.findByStudentId(6L) >> [enrollment]
         attendanceRecordRepository.countByEnrollmentId(4L) >> 6L
+        attendanceMapper.toSummaryResponse(enrollment, 6L, 70.0d, true) >> expectedSummary
 
         when:
         def summaries = attendanceService.getMyAttendance("ali@test.com")

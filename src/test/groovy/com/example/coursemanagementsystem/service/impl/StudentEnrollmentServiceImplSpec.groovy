@@ -22,7 +22,6 @@ class StudentEnrollmentServiceImplSpec extends Specification {
     UserRepository userRepository = Mock()
     StudentEnrollmentMapper studentEnrollmentMapper = Mock()
 
-
     @Subject
     StudentEnrollmentServiceImpl studentEnrollmentService = new StudentEnrollmentServiceImpl(
             enrollmentRepository,
@@ -37,13 +36,15 @@ class StudentEnrollmentServiceImplSpec extends Specification {
         def groupId = 1L
         def student = new UserEntity(id: 10L, email: email, accessStatus: AccessStatus.ACTIVE)
         def group = new CourseGroupEntity(id: groupId, status: GroupStatus.OPEN, enrolledCount: 2, capacity: 10)
+        def enrollmentEntity = new EnrollmentEntity(student: student, group: group)
         def savedEnrollment = new EnrollmentEntity(id: 100L, student: student, group: group)
         def expectedResponse = new EnrollmentResponse()
 
         userRepository.findByEmail(email) >> Optional.of(student)
         courseGroupRepository.findById(groupId) >> Optional.of(group)
         enrollmentRepository.existsByStudentIdAndGroupId(10L, groupId) >> false
-        enrollmentRepository.save(_ as EnrollmentEntity) >> savedEnrollment
+        studentEnrollmentMapper.toEntity(student, group) >> enrollmentEntity
+        enrollmentRepository.save(enrollmentEntity) >> savedEnrollment
         studentEnrollmentMapper.toResponse(savedEnrollment) >> expectedResponse
 
         when:
@@ -62,12 +63,14 @@ class StudentEnrollmentServiceImplSpec extends Specification {
         def groupId = 1L
         def student = new UserEntity(id: 10L, email: email, accessStatus: AccessStatus.ACTIVE)
         def group = new CourseGroupEntity(id: groupId, status: GroupStatus.OPEN, enrolledCount: 9, capacity: 10)
+        def enrollmentEntity = new EnrollmentEntity(student: student, group: group)
         def savedEnrollment = new EnrollmentEntity(id: 100L, student: student, group: group)
 
         userRepository.findByEmail(email) >> Optional.of(student)
         courseGroupRepository.findById(groupId) >> Optional.of(group)
         enrollmentRepository.existsByStudentIdAndGroupId(10L, groupId) >> false
-        enrollmentRepository.save(_ as EnrollmentEntity) >> savedEnrollment
+        studentEnrollmentMapper.toEntity(student, group) >> enrollmentEntity
+        enrollmentRepository.save(enrollmentEntity) >> savedEnrollment
         studentEnrollmentMapper.toResponse(savedEnrollment) >> new EnrollmentResponse()
 
         when:
@@ -107,6 +110,7 @@ class StudentEnrollmentServiceImplSpec extends Specification {
         ex.message == "Your account is frozen"
         0 * enrollmentRepository.save(_)
     }
+
     def "should throw ResourceNotFoundException when group is not found"() {
         given:
         def email = "ali@test.com"
@@ -122,6 +126,7 @@ class StudentEnrollmentServiceImplSpec extends Specification {
         ex.message == "Group not found"
         0 * enrollmentRepository.save(_)
     }
+
     def "should throw BusinessException when group is not open"() {
         given:
         def email = "ali@test.com"
@@ -139,6 +144,7 @@ class StudentEnrollmentServiceImplSpec extends Specification {
         ex.message == "Group is not open for enrollment"
         0 * enrollmentRepository.save(_)
     }
+
     def "should throw BusinessException when student is already enrolled in group"() {
         given:
         def email = "ali@test.com"
@@ -157,6 +163,7 @@ class StudentEnrollmentServiceImplSpec extends Specification {
         ex.message == "Already enrolled in this group"
         0 * enrollmentRepository.save(_)
     }
+
     def "should throw BusinessException when group capacity is reached"() {
         given:
         def email = "ali@test.com"
@@ -185,7 +192,7 @@ class StudentEnrollmentServiceImplSpec extends Specification {
 
         userRepository.findByEmail(email) >> Optional.of(student)
         enrollmentRepository.findByStudentId(10L) >> [enrollment]
-        studentEnrollmentMapper.toResponse(enrollment) >> expectedResponse
+        studentEnrollmentMapper.toResponseList([enrollment]) >> [expectedResponse]
 
         when:
         def result = studentEnrollmentService.getMyEnrollments(email)
@@ -207,7 +214,4 @@ class StudentEnrollmentServiceImplSpec extends Specification {
         def ex = thrown(ResourceNotFoundException)
         ex.message == "Student not found"
     }
-
-
-
 }

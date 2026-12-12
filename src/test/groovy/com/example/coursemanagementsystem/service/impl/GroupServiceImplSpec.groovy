@@ -36,17 +36,19 @@ class GroupServiceImplSpec extends Specification {
                 startDate: LocalDate.of(2027, 1, 10),
                 endDate: LocalDate.of(2027, 6, 10)
         )
+        def groupEntity = new CourseGroupEntity(name: "Java-2027")
         def savedGroup = new CourseGroupEntity(id: 2L, name: "Java-2027")
         def expectedResponse = new GroupResponse(id: 2L, name: "Java-2027")
 
         courseRepository.findById(1L) >> Optional.of(course)
+        groupMapper.toEntity(request, course) >> groupEntity
         groupMapper.toResponse(savedGroup) >> expectedResponse
 
         when:
         def result = groupService.create(request)
 
         then:
-        1 * courseGroupRepository.save(_ as CourseGroupEntity) >> savedGroup
+        1 * courseGroupRepository.save(groupEntity) >> savedGroup
         result == expectedResponse
     }
 
@@ -85,8 +87,6 @@ class GroupServiceImplSpec extends Specification {
         result.totalElements == 1
         result.content[0] == response
     }
-
-
 
     def "should change group capacity when new capacity is greater than or equal to enrolledCount"() {
         given:
@@ -128,5 +128,4 @@ class GroupServiceImplSpec extends Specification {
         then:
         thrown(ResourceNotFoundException)
     }
-
 }

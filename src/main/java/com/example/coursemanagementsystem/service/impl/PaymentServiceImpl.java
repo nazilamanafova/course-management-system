@@ -52,12 +52,8 @@ public class PaymentServiceImpl implements PaymentService {
             throw new BusinessException("Discount cannot exceed course price");
         }
 
-        PaymentEntity payment = new PaymentEntity();
-        payment.setEnrollment(enrollment);
-        payment.setOriginalAmount(price);
-        payment.setDiscount(discount);
-        payment.setFinalAmount(price.subtract(discount));
-        payment.setDueDate(request.getDueDate());
+        PaymentEntity payment = paymentMapper.toEntity(
+                request, enrollment, price, discount, price.subtract(discount));
 
         PaymentEntity saved = paymentRepository.save(payment);
         log.info("Payment {} created for enrollment {}", saved.getId(), enrollment.getId());
@@ -96,10 +92,10 @@ public class PaymentServiceImpl implements PaymentService {
     public List<PaymentResponse> getMyPayments(String studentEmail) {
         UserEntity student = userRepository.findByEmail(studentEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
-        return paymentRepository.findByEnrollmentStudentId(student.getId()).stream()
-                .map(paymentMapper::toResponse)
-                .toList();
+        return paymentMapper.toResponseList(
+                paymentRepository.findByEnrollmentStudentId(student.getId()));
     }
+
 
     @Override
     @Transactional

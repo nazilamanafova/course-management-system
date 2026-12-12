@@ -21,7 +21,7 @@ import spock.lang.Subject
 
 import java.time.LocalDate
 
-class PaymentServiceImplSpec extends Specification{
+class PaymentServiceImplSpec extends Specification {
 
     PaymentRepository paymentRepository = Mock()
     EnrollmentRepository enrollmentRepository = Mock()
@@ -42,22 +42,20 @@ class PaymentServiceImplSpec extends Specification{
         def group = new CourseGroupEntity(course: course)
         def enrollment = new EnrollmentEntity(id: 1L, group: group)
         def request = new PaymentRequest(enrollmentId: 1L, discount: new BigDecimal("50.00"), dueDate: LocalDate.now().plusDays(10))
+        def paymentEntity = new PaymentEntity(originalAmount: new BigDecimal("200.00"), discount: new BigDecimal("50.00"), finalAmount: new BigDecimal("150.00"))
         def savedPayment = new PaymentEntity(id: 10L, originalAmount: new BigDecimal("200.00"), discount: new BigDecimal("50.00"), finalAmount: new BigDecimal("150.00"))
         def expectedResponse = new PaymentResponse(id: 10L)
 
         enrollmentRepository.findById(1L) >> Optional.of(enrollment)
         paymentRepository.existsByEnrollmentId(1L) >> false
+        paymentMapper.toEntity(request, enrollment, new BigDecimal("200.00"), new BigDecimal("50.00"), new BigDecimal("150.00")) >> paymentEntity
         paymentMapper.toResponse(savedPayment) >> expectedResponse
 
         when:
         def result = paymentService.create(request)
 
         then:
-        1 * paymentRepository.save({ PaymentEntity p ->
-            p.originalAmount == new BigDecimal("200.00") &&
-                    p.discount == new BigDecimal("50.00") &&
-                    p.finalAmount == new BigDecimal("150.00")
-        }) >> savedPayment
+        1 * paymentRepository.save(paymentEntity) >> savedPayment
         result == expectedResponse
     }
 
@@ -151,8 +149,6 @@ class PaymentServiceImplSpec extends Specification{
         0 * userRepository.save(_)
     }
 
-
-
     def "should throw BusinessException when payment is already paid"() {
         given:
         def student = new UserEntity(email: "ali@test.com")
@@ -196,7 +192,7 @@ class PaymentServiceImplSpec extends Specification{
 
         userRepository.findByEmail("ali@test.com") >> Optional.of(student)
         paymentRepository.findByEnrollmentStudentId(5L) >> [payment]
-        paymentMapper.toResponse(payment) >> response
+        paymentMapper.toResponseList(_) >> List.of(response)
 
         when:
         def result = paymentService.getMyPayments("ali@test.com")

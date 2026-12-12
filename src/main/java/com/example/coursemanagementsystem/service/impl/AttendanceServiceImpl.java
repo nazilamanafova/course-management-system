@@ -64,11 +64,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         if (attendanceRecordRepository.existsByEnrollmentIdAndAbsenceDate(enrollment.getId(), date)) {
             throw new DuplicateResourceException("Absence already recorded for this date");
         }
-        AttendanceRecordEntity record = new AttendanceRecordEntity();
-        record.setEnrollment(enrollment);
-        record.setAbsenceDate(date);
-        record.setReason(request.getReason());
-
+        AttendanceRecordEntity record = attendanceMapper.toEntity(request, enrollment);
         AttendanceRecordEntity saved = attendanceRecordRepository.save(record);
         log.info("Absence recorded: enrollment {}, date {}", enrollment.getId(), date);
         return attendanceMapper.toResponse(saved);
@@ -108,15 +104,8 @@ public class AttendanceServiceImpl implements AttendanceService {
             percent = Math.round(attended * 1000.0 / total) / 10.0;
         }
 
-        AttendanceSummaryResponse response = new AttendanceSummaryResponse();
-        response.setEnrollmentId(enrollment.getId());
-        response.setGroupId(group.getId());
-        response.setGroupName(group.getName());
-        response.setTotalSessions(total);
-        response.setAbsences(absences);
-        response.setAttendancePercent(percent);
-        response.setBelowThreshold(percent < MIN_ATTENDANCE_PERCENT);
-        return response;
+        return attendanceMapper.toSummaryResponse(
+                enrollment, absences, percent, percent < MIN_ATTENDANCE_PERCENT);
     }
 
     private void checkOwnGroup(CourseGroupEntity group, String teacherEmail) {

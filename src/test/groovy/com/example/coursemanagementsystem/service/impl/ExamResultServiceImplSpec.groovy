@@ -15,7 +15,7 @@ import com.example.coursemanagementsystem.repository.ExamResultRepository
 import spock.lang.Specification
 import spock.lang.Subject
 
-class ExamResultServiceImplSpec extends Specification{
+class ExamResultServiceImplSpec extends Specification {
     EnrollmentRepository enrollmentRepository = Mock()
     ExamResultRepository examResultRepository = Mock()
     ExamResultMapper examResultMapper = Mock()
@@ -26,24 +26,25 @@ class ExamResultServiceImplSpec extends Specification{
             examResultRepository,
             examResultMapper
     )
+
     def "should save exam result and calculate final score and grade"() {
         given:
         def enrollment = new EnrollmentEntity(id: 1L, status: EnrollmentStatus.ACTIVE, classScore: 35.0d)
         def request = new ExamResultRequest(enrollmentId: 1L, examScore: 50.0d)
+        def resultEntity = new ExamResultEntity(enrollment: enrollment, examScore: 50.0d, finalScore: 85.0d, grade: GradeLetter.B)
         def savedEntity = new ExamResultEntity(finalScore: 85.0d, grade: GradeLetter.B)
         def expectedResponse = new ExamResultResponse(finalScore: 85.0d, grade: GradeLetter.B)
 
         enrollmentRepository.findById(1L) >> Optional.of(enrollment)
         examResultRepository.existsByEnrollmentId(1L) >> false
+        examResultMapper.toEntity(enrollment, 50.0d, 85.0d, GradeLetter.B) >> resultEntity
         examResultMapper.toResponse(savedEntity) >> expectedResponse
 
         when:
         def result = examResultService.saveResult(request)
 
         then:
-        1 * examResultRepository.save({ ExamResultEntity e ->
-            e.finalScore == 85.0d && e.grade == GradeLetter.B
-        }) >> savedEntity
+        1 * examResultRepository.save(resultEntity) >> savedEntity
         result == expectedResponse
     }
 
@@ -51,20 +52,21 @@ class ExamResultServiceImplSpec extends Specification{
         given:
         def enrollment = new EnrollmentEntity(id: 1L, status: EnrollmentStatus.ACTIVE, classScore: 45.0d)
         def request = new ExamResultRequest(enrollmentId: 1L, examScore: 20.0d)
+        def resultEntity = new ExamResultEntity(enrollment: enrollment, examScore: 20.0d, finalScore: 65.0d, grade: GradeLetter.F)
         def savedEntity = new ExamResultEntity(finalScore: 65.0d, grade: GradeLetter.F)
 
         enrollmentRepository.findById(1L) >> Optional.of(enrollment)
         examResultRepository.existsByEnrollmentId(1L) >> false
+        examResultMapper.toEntity(enrollment, 20.0d, 65.0d, GradeLetter.F) >> resultEntity
         examResultMapper.toResponse(savedEntity) >> new ExamResultResponse(grade: GradeLetter.F)
 
         when:
         examResultService.saveResult(request)
 
         then:
-        1 * examResultRepository.save({ ExamResultEntity e ->
-            e.finalScore == 65.0d && e.grade == GradeLetter.F
-        }) >> savedEntity
+        1 * examResultRepository.save(resultEntity) >> savedEntity
     }
+
     def "should throw BusinessException when student failed due to absence"() {
         given:
         def enrollment = new EnrollmentEntity(id: 1L, status: EnrollmentStatus.FAILED_ABSENCE, classScore: 30.0d)
@@ -124,6 +126,7 @@ class ExamResultServiceImplSpec extends Specification{
         then:
         result == response
     }
+
     def "should throw ResourceNotFoundException when exam result is not found"() {
         given:
         examResultRepository.findByEnrollmentId(99L) >> Optional.empty()

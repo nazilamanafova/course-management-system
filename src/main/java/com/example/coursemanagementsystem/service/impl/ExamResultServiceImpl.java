@@ -51,12 +51,7 @@ public class ExamResultServiceImpl implements ExamResultService {
         double finalScore = calculateFinalScore(classScore, examScore);
         GradeLetter grade = determineGrade(finalScore, examScore);
 
-        ExamResultEntity result = new ExamResultEntity();
-        result.setEnrollment(enrollment);
-        result.setExamScore(examScore);
-        result.setFinalScore(finalScore);
-        result.setGrade(grade);
-
+        ExamResultEntity result = examResultMapper.toEntity(enrollment, examScore, finalScore, grade);
         ExamResultEntity savedResult = examResultRepository.save(result);
 
         log.info("Exam result saved: enrollmentId={}, finalScore={}, grade={}",
