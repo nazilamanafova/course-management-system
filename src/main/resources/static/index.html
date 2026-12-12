@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Course Management System</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 50%, #e0e7ff 100%); min-height: 100vh; color: #1e293b; }
+        .hidden { display: none !important; }
+        .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .card { background: #ffffff; border-radius: 20px; box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08); width: 100%; max-width: 430px; padding: 36px; border: 1px solid #e2e8f0; }
+        .logo { width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, #4f46e5, #6366f1); color: #fff; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; box-shadow: 0 8px 16px rgba(79, 70, 229, 0.25); }
+        .title { text-align: center; font-size: 22px; font-weight: 700; color: #0f172a; }
+        .subtitle { text-align: center; font-size: 13px; color: #64748b; margin-top: 4px; margin-bottom: 24px; }
+        .tabs { display: flex; background: #f1f5f9; padding: 4px; border-radius: 12px; margin-bottom: 22px; }
+        .tab { flex: 1; padding: 9px; border: none; background: transparent; border-radius: 9px; font-size: 13px; font-weight: 600; color: #64748b; cursor: pointer; transition: 0.2s; }
+        .tab.active { background: #ffffff; color: #4f46e5; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .field { margin-bottom: 15px; }
+        .field label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px; }
+        .field input { width: 100%; padding: 11px 14px; border-radius: 11px; border: 1px solid #cbd5e1; font-size: 14px; outline: none; transition: 0.2s; }
+        .field input:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12); }
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 11px; background: linear-gradient(135deg, #4f46e5, #4338ca); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 6px; box-shadow: 0 6px 15px rgba(79, 70, 229, 0.25); }
+        .btn:hover { opacity: 0.95; }
+        .hint { text-align: center; font-size: 11px; color: #94a3b8; margin-top: 16px; }
+        .alert { padding: 10px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 16px; }
+        .alert.err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        .alert.ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        nav { background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; }
+        .nav-left { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 17px; }
+        .nav-logo { width: 36px; height: 36px; border-radius: 10px; background: #4f46e5; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+        .badge { background: #eef2ff; color: #4f46e5; padding: 6px 14px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+        .logout { background: #fff1f2; color: #e11d48; border: none; padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 10px; }
+        .container { max-width: 1060px; margin: 28px auto; padding: 0 20px; }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: #fff; padding: 20px 24px; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(15,23,42,0.03); }
+        .stat-label { font-size: 12px; color: #64748b; font-weight: 600; }
+        .stat-val { font-size: 28px; font-weight: 800; color: #0f172a; margin-top: 6px; }
+        .panel { background: #fff; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(15,23,42,0.03); overflow: hidden; margin-bottom: 24px; }
+        .panel-head { padding: 18px 24px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 15px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { background: #f8fafc; color: #64748b; text-align: left; padding: 12px 24px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+        td { padding: 14px 24px; border-top: 1px solid #f1f5f9; }
+        .pill { padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; background: #ecfdf5; color: #059669; }
+        .pill.warn { background: #fffbeb; color: #d97706; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .item { background: #f8fafc; padding: 14px 16px; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #e2e8f0; }
+        .btn-sm { background: #4f46e5; color: #fff; border: none; padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div id="authSection" class="auth-wrap">
+    <div class="card">
+        <div class="logo">CS</div>
+        <div class="title">Course Management System</div>
+        <div class="subtitle">Tədris Mərkəzi İdarəetmə Platforması</div>
+
+        <div class="tabs">
+            <button id="tabLogin" class="tab active" onclick="switchTab('login')">Daxil ol</button>
+            <button id="tabRegister" class="tab" onclick="switchTab('register')">Qeydiyyat</button>
+        </div>
+
+        <div id="alertBox" class="alert hidden"></div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+            <div class="field">
+                <label>Email</label>
+                <input id="loginEmail" type="email" value="ali@course.az" required />
+            </div>
+            <div class="field">
+                <label>Şifrə</label>
+                <input id="loginPassword" type="password" value="password123" required />
+            </div>
+            <button type="submit" class="btn">Sistemə Daxil Ol</button>
+            <div class="hint">Demo: admin@course.az | ali@course.az (şifrə: password123)</div>
+        </form>
+
+        <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+            <div class="field">
+                <label>Ad və Soyad</label>
+                <input id="regName" type="text" placeholder="Məs: Aynur Məmmədova" required />
+            </div>
+            <div class="field">
+                <label>Email</label>
+                <input id="regEmail" type="email" placeholder="aynur@course.az" required />
+            </div>
+            <div class="field">
+                <label>Şifrə</label>
+                <input id="regPassword" type="password" placeholder="Minimum 6 simvol" required />
+            </div>
+            <button type="submit" class="btn">Hesab Yarat</button>
+        </form>
+    </div>
+</div>
+
+<div id="dashboardSection" class="hidden">
+    <nav>
+        <div class="nav-left"><div class="nav-logo">CS</div> Course Management System</div>
+        <div>
+            <span id="userBadge" class="badge"></span>
+            <button class="logout" onclick="logout()">Çıxış</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="stats">
+            <div class="stat-card"><div class="stat-label">Aktiv Qruplar</div><div id="statGroups" class="stat-val">0</div></div>
+            <div class="stat-card"><div class="stat-label">Mənim Qeydiyyatlarım</div><div id="statEnrollments" class="stat-val" style="color:#4f46e5">0</div></div>
+            <div class="stat-card"><div class="stat-label">Ödənişlərim</div><div id="statPayments" class="stat-val" style="color:#059669">0</div></div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-head"><span>Mövcud Kurs Qrupları</span><span style="font-size:12px;color:#94a3b8">PostgreSQL Live Data</span></div>
+            <table>
+                <thead><tr><th>ID</th><th>Qrup Adı</th><th>Tutum</th><th>Tarixlər</th><th>Status</th><th>Əməliyyat</th></tr></thead>
+                <tbody id="groupsTableBody"></tbody>
+            </table>
+        </div>
+
+        <div class="grid-2">
+            <div class="panel" style="padding:22px">
+                <div style="font-weight:700;margin-bottom:14px">Ödəniş Tarixçəsi</div>
+                <div id="paymentsList" style="font-size:13px;color:#64748b">Məlumat yoxdur</div>
+            </div>
+            <div class="panel" style="padding:22px">
+                <div style="font-weight:700;margin-bottom:14px">Sertifikatlarım (SHA-256)</div>
+                <div id="certsList" style="font-size:13px;color:#64748b">Məlumat yoxdur</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let token = '', userEmail = '', userRole = '';
+
+    function switchTab(tab) {
+        const isLogin = tab === 'login';
+        document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+        document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+        document.getElementById('tabLogin').classList.toggle('active', isLogin);
+        document.getElementById('tabRegister').classList.toggle('active', !isLogin);
+        document.getElementById('alertBox').classList.add('hidden');
+    }
+
+    function showAlert(msg, isErr) {
+        const box = document.getElementById('alertBox');
+        box.textContent = msg;
+        box.className = 'alert ' + (isErr ? 'err' : 'ok');
+    }
+
+    async function handleLogin(e) {
+        e.preventDefault();
+        const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: loginEmail.value, password: loginPassword.value })
+        });
+        const json = await res.json();
+        if (!res.ok) return showAlert(json.message || 'Giriş xətası', true);
+        token = json.data.token; userEmail = json.data.email; userRole = json.data.role;
+        authSection.classList.add('hidden');
+        dashboardSection.classList.remove('hidden');
+        userBadge.textContent = `${userEmail} • ${userRole}`;
+        loadData();
+    }
+
+    async function handleRegister(e) {
+        e.preventDefault();
+        const res = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fullName: regName.value, email: regEmail.value, password: regPassword.value })
+        });
+        const json = await res.json();
+        if (!res.ok) return showAlert(json.message || 'Qeydiyyat xətası', true);
+        showAlert('Qeydiyyat uğurludur! İndi daxil ola bilərsiniz.', false);
+        switchTab('login');
+    }
+
+    function logout() {
+        token = '';
+        dashboardSection.classList.add('hidden');
+        authSection.classList.remove('hidden');
+    }
+
+    async function loadData() {
+        const headers = { 'Authorization': 'Bearer ' + token };
+        const gRes = await fetch('/api/groups?page=0&size=10', { headers });
+        if (gRes.ok) {
+            const groups = (await gRes.json()).data.content || [];
+            statGroups.textContent = groups.length;
+            groupsTableBody.innerHTML = groups.map(g => `
+          <tr>
+            <td><strong>#${g.id}</strong></td>
+            <td><strong>${g.name}</strong></td>
+            <td>${g.enrolledCount} / ${g.capacity}</td>
+            <td style="color:#64748b">${g.startDate} → ${g.endDate}</td>
+            <td><span class="pill">${g.status}</span></td>
+            <td>${userRole === 'STUDENT' ? `<button class="btn-sm" onclick="enroll(${g.id})">Yazıl</button>` : '-'}</td>
+          </tr>`).join('');
+        }
+        if (userRole === 'STUDENT') {
+            const eRes = await fetch('/api/enrollments/me', { headers });
+            if (eRes.ok) statEnrollments.textContent = ((await eRes.json()).data || []).length;
+
+            const pRes = await fetch('/api/payments/me', { headers });
+            if (pRes.ok) {
+                const pays = (await pRes.json()).data || [];
+                statPayments.textContent = pays.length;
+                paymentsList.innerHTML = pays.length ? pays.map(p => `
+            <div class="item">
+              <div><strong>Ödəniş #${p.id} — ${p.finalAmount} AZN</strong><div style="font-size:11px;color:#64748b">Son tarix: ${p.dueDate}</div></div>
+              <span class="pill ${p.status === 'PAID' ? '' : 'warn'}">${p.status}</span>
+            </div>`).join('') : 'Ödəniş tapılmadı';
+            }
+            const cRes = await fetch('/api/certificates/me', { headers });
+            if (cRes.ok) {
+                const certs = (await cRes.json()).data || [];
+                certsList.innerHTML = certs.length ? certs.map(c => `
+            <div class="item" style="background:#eef2ff;border-color:#c7d2fe;display:block">
+              <strong style="color:#3730a3">${c.courseName || 'Kurs Sertifikatı'}</strong>
+              <div style="font-size:12px;color:#4338ca;margin-top:4px">Serial: ${c.serialNumber} • Bal: ${c.finalScore} (${c.grade})</div>
+            </div>`).join('') : 'Hələ sertifikat yoxdur';
+            }
+        }
+    }
+
+    async function enroll(groupId) {
+        const res = await fetch('/api/enrollments/enroll', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ groupId })
+        });
+        alert((await res.json()).message || 'Tamamlandı');
+        loadData();
+    }
+</script>
+</body>
+</html>
+
